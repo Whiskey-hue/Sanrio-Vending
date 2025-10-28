@@ -429,6 +429,21 @@
                 opacity: 0.5;
             }
         }
+
+        /* page footer (transparent background so it blends with page) */
+        .site-footer {
+            position: fixed;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            color: #b91c6b;
+            background: transparent; /* no white background */
+            text-shadow: 0 1px 0 rgba(255,255,255,0.25);
+        }
     </style>
 </head>
 <body>
@@ -639,7 +654,7 @@
                                                 <span>₱{receiptData.change}</span>
                                             </div>
                                             <div className="receipt-time">{receiptData.time}</div>
-                                            <div className="receipt-footer">Thank you! ♡</div>
+                                            <div className="receipt-footer"> © 康和特 — Thank you! ♡</div>
                                         </div>
                                     )}
                                 </div>
@@ -652,5 +667,8 @@
 
         ReactDOM.render(<SanrioVendingMachine />, document.getElementById('root'));
     </script>
+</script>
+
+<div class="site-footer">© 康和特 — CSIE 2025 · SANRIO VENDING MACHINE</div>
 </body>
 </html>
