@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sanrio Vending Machine</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ffc0cb 0%, #ffb6c1 50%, #ffd1dc 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .vending-machine {
+            background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%);
+            padding: 12px;
+            border-radius: 16px;
+            text-align: center;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .main-content {
+            display: flex;
+            gap: 16px;
+        }
+
+        .left-section {
+            flex: 1;
+        }
+
+        .glass-display {
+            background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 12px;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .product-slot {
+            background: white;
+            border: 2px solid #ffc0cb;
+            border-radius: 8px;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .product-slot:hover:not(.out-of-stock) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
+            border-color: #ff69b4;
+        }
+
+        .product-slot.selected {
+            border-color: #ff1493;
+            background: #fff0f5;
+            box-shadow: 0 0 0 3px rgba(255, 20, 147, 0.2);
+        }
+
+        .product-slot.out-of-stock {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #f5f5f5;
+        }
+
+        .product-code {
+            font-size: 10px;
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .product-icon {
+            font-size: 32px;
+            margin: 4px 0;
+        }
+
+        .product-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .product-price {
+            font-size: 12px;
+            font-weight: bold;
+            color: #ff1493;
+            margin-bottom: 4px;
+        }
+
+        .stock-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: bold;
+        }
+
+        .stock-good {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .stock-low {
+            background: #fed7aa;
+            color: #92400e;
+        }
+
+        .stock-out {
+            background: #fecaca;
+            color: #991b1b;
+        }
+
+        .dispense-area {
+            background: #1a202c;
+            border: 3px solid #4a5568;
+            border-radius: 8px;
+            padding: 12px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .dispense-label {
+            color: #cbd5e0;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .dispensed-product {
+            text-align: center;
+            animation: slideDown 0.5s ease-out;
+        }
+
+        .dispensed-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+
+        .collect-text {
+            color: #fbbf24;
+            font-size: 12px;
+            font-weight: bold;
+            animation: pulse 1.5s infinite;
+        }
+
+        .thank-you {
+            color: #ff69b4;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .right-panel {
+            width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-section {
+            background: #2d3748;
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .section-title {
+            color: #fbbf24;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .display-screen {
+            background: #1a202c;
+            border: 2px solid #4a5568;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 8px;
+            min-height: 60px;
+        }
+
+        .display-text {
+            color: #10b981;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .coin-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .coin-btn {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            border: none;
+            border-radius: 6px;
+            padding: 8px;
+            color: #78350f;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .coin-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(251, 191, 36, 0.4);
+        }
+
+        .coin-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 6px;
+        }
+
+        .vend-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .vend-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+
+        .vend-btn:disabled {
+            background: #6b7280;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+        }
+
+        .bill-slot-section {
+            background: #2d3748;
+            border-radius: 12px;
+            padding: 12px;
+            position: relative;
+        }
+
+        .bill-slot {
+            background: #1a202c;
+            border: 2px solid #4a5568;
+            border-radius: 6px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .slot-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1;
+        }
+
+        .slot-line {
+            height: 2px;
+            background: #4a5568;
+            border-radius: 1px;
+        }
+
+        .indicator-box {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+
+        .indicator-inactive {
+            background: #4a5568;
+        }
+
+        .indicator-active {
+            background: #10b981;
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+        }
+
+        .receipt-container {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out;
+        }
+
+        .receipt-container.show {
+            max-height: 300px;
+        }
+
+        .receipt {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            animation: slideDown 0.5s ease-out;
+        }
+
+        .receipt-header {
+            text-align: center;
+            color: #ff1493;
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 8px;
+            border-bottom: 2px dashed #ffc0cb;
+            padding-bottom: 6px;
+        }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            margin-bottom: 4px;
+            color: #333;
+        }
+
+        .receipt-label {
+            font-weight: 600;
+        }
+
+        .receipt-footer {
+            text-align: center;
+            color: #ff69b4;
+            font-size: 11px;
+            font-weight: bold;
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 2px dashed #ffc0cb;
+        }
+
+        .receipt-time {
+            text-align: center;
+            font-size: 9px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        function SanrioVendingMachine() {
+            const [products, setProducts] = useState([
+                { id: 1, code: 'A1', name: 'Hello Kitty', icon: '🎀', price: 50, stock: 5 },
+                { id: 2, code: 'A2', name: 'My Melody', icon: '🐰', price: 55, stock: 3 },
+                { id: 3, code: 'A3', name: 'Cinnamoroll', icon: '☁️', price: 60, stock: 7 },
+                { id: 4, code: 'B1', name: 'Kuromi', icon: '💜', price: 55, stock: 2 },
+                { id: 5, code: 'B2', name: 'Pompompurin', icon: '🍮', price: 50, stock: 0 },
+                { id: 6, code: 'B3', name: 'Little Twin Stars', icon: '⭐', price: 60, stock: 4 },
+            ]);
+
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            const [insertedAmount, setInsertedAmount] = useState(0);
+            const [dispensedProduct, setDispensedProduct] = useState(null);
+            const [showReceipt, setShowReceipt] = useState(false);
+            const [receiptData, setReceiptData] = useState(null);
+            const [showThankYou, setShowThankYou] = useState(false);
+
+            const handleProductSelect = (product) => {
+                if (product.stock > 0 && !dispensedProduct) {
+                    setSelectedProduct(product);
+                }
+            };
+
+            const handleCoinInsert = (amount) => {
+                setInsertedAmount(prev => prev + amount);
+            };
+
+            const handleVend = () => {
+                if (!selectedProduct || insertedAmount < selectedProduct.price) return;
+
+                // Update stock
+                setProducts(prev => prev.map(p => 
+                    p.id === selectedProduct.id ? { ...p, stock: p.stock - 1 } : p
+                ));
+
+                // Dispense product
+                setDispensedProduct(selectedProduct);
+
+                // Generate receipt
+                const change = insertedAmount - selectedProduct.price;
+                const receipt = {
+                    product: selectedProduct.name,
+                    price: selectedProduct.price,
+                    paid: insertedAmount,
+                    change: change,
+                    time: new Date().toLocaleString()
+                };
+                setReceiptData(receipt);
+                setShowReceipt(true);
+
+                // Reset
+                setSelectedProduct(null);
+                setInsertedAmount(0);
+            };
+
+            const handleCollect = () => {
+                setShowThankYou(true);
+                setShowReceipt(false);
+                
+                setTimeout(() => {
+                    setDispensedProduct(null);
+                    setShowThankYou(false);
+                    setReceiptData(null);
+                }, 3000);
+            };
+
+            const handleReset = () => {
+                setSelectedProduct(null);
+                setInsertedAmount(0);
+            };
+
+            const getStockBadge = (stock) => {
+                if (stock === 0) return { text: 'OUT', class: 'stock-out' };
+                if (stock <= 2) return { text: `${stock} left`, class: 'stock-low' };
+                return { text: `${stock} left`, class: 'stock-good' };
+            };
+
+            return (
+                <div className="vending-machine">
+                    <div className="header">
+                        <h1>🌸 Sanrio Vending Machine 🌸</h1>
+                    </div>
+
+                    <div className="main-content">
+                        <div className="left-section">
+                            <div className="glass-display">
+                                <div className="products-grid">
+                                    {products.map(product => {
+                                        const stockBadge = getStockBadge(product.stock);
+                                        return (
+                                            <div
+                                                key={product.id}
+                                                className={`product-slot ${selectedProduct?.id === product.id ? 'selected' : ''} ${product.stock === 0 ? 'out-of-stock' : ''}`}
+                                                onClick={() => handleProductSelect(product)}
+                                            >
+                                                <div className="product-code">{product.code}</div>
+                                                <div className="product-icon">{product.icon}</div>
+                                                <div className="product-name">{product.name}</div>
+                                                <div className="product-price">₱{product.price}</div>
+                                                <span className={`stock-badge ${stockBadge.class}`}>
+                                                    {stockBadge.text}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            <div className="dispense-area">
+                                {!dispensedProduct && !showThankYou && (
+                                    <div className="dispense-label">PUSH</div>
+                                )}
+                                {dispensedProduct && !showThankYou && (
+                                    <div className="dispensed-product" onClick={handleCollect} style={{ cursor: 'pointer' }}>
+                                        <div className="dispensed-icon">{dispensedProduct.icon}</div>
+                                        <div className="collect-text">👆 Click to collect!</div>
+                                    </div>
+                                )}
+                                {showThankYou && (
+                                    <div className="thank-you">
+                                        💖 Thank you for purchasing! 💖
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="right-panel">
+                            <div className="control-section">
+                                <div className="section-title">DISPLAY</div>
+                                <div className="display-screen">
+                                    <div className="display-text">
+                                        {selectedProduct ? (
+                                            <>
+                                                Selected: {selectedProduct.name}<br/>
+                                                Price: ₱{selectedProduct.price}<br/>
+                                                Inserted: ₱{insertedAmount}<br/>
+                                                {insertedAmount >= selectedProduct.price ? (
+                                                    <>Change: ₱{insertedAmount - selectedProduct.price}</>
+                                                ) : (
+                                                    <>Need: ₱{selectedProduct.price - insertedAmount}</>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <>
+                                                Select a product<br/>
+                                                Inserted: ₱{insertedAmount}
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="section-title">INSERT COINS</div>
+                                <div className="coin-buttons">
+                                    <button className="coin-btn" onClick={() => handleCoinInsert(10)}>₱10</button>
+                                    <button className="coin-btn" onClick={() => handleCoinInsert(20)}>₱20</button>
+                                    <button className="coin-btn" onClick={() => handleCoinInsert(50)}>₱50</button>
+                                    <button className="coin-btn" onClick={() => handleCoinInsert(100)}>₱100</button>
+                                </div>
+
+                                <button 
+                                    className="action-btn vend-btn"
+                                    onClick={handleVend}
+                                    disabled={!selectedProduct || insertedAmount < (selectedProduct?.price || 0) || dispensedProduct}
+                                >
+                                    VEND
+                                </button>
+                                <button className="action-btn reset-btn" onClick={handleReset}>
+                                    RESET
+                                </button>
+                            </div>
+
+                            <div className="bill-slot-section">
+                                <div className="bill-slot">
+                                    <div className="slot-lines">
+                                        <div className="slot-line"></div>
+                                        <div className="slot-line"></div>
+                                        <div className="slot-line"></div>
+                                    </div>
+                                    <div className={`indicator-box ${showReceipt ? 'indicator-active' : 'indicator-inactive'}`}></div>
+                                </div>
+
+                                <div className={`receipt-container ${showReceipt ? 'show' : ''}`}>
+                                    {receiptData && (
+                                        <div className="receipt">
+                                            <div className="receipt-header">💖 RECEIPT 💖</div>
+                                            <div className="receipt-row">
+                                                <span className="receipt-label">Product:</span>
+                                                <span>{receiptData.product}</span>
+                                            </div>
+                                            <div className="receipt-row">
+                                                <span className="receipt-label">Price:</span>
+                                                <span>₱{receiptData.price}</span>
+                                            </div>
+                                            <div className="receipt-row">
+                                                <span className="receipt-label">Paid:</span>
+                                                <span>₱{receiptData.paid}</span>
+                                            </div>
+                                            <div className="receipt-row">
+                                                <span className="receipt-label">Change:</span>
+                                                <span>₱{receiptData.change}</span>
+                                            </div>
+                                            <div className="receipt-time">{receiptData.time}</div>
+                                            <div className="receipt-footer">Thank you! ♡</div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<SanrioVendingMachine />, document.getElementById('root'));
+    </script>
+</body>
+</html>
